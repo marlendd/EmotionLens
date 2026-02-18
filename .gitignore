@@ -1,0 +1,55 @@
+# PyCharm project files
+.idea/
+*.iml
+
+# Python virtual environments
+.env
+venv/
+env/
+*.venv/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Large files
+scripts/bert_imdb_finetuned/model.safetensors
+scripts/bert_emotion_finetuned/model.safetensors
+scripts/imdb.csv
+scripts/emotions.csv
+ELgitign/
+
+# Other common ML-related files
+*.h5
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.npy
+*.npz
+
+# Datasets and large files
+data/
+datasets/
+*.csv
+*.tsv
+*.parquet
+*.zip
+*.tar.gz
+
+# Logs and temporary files
+*.log
+*.cache
+*.tmp
+*.swp
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Build and distribution
+dist/
+build/
+*.egg-info/

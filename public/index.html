@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EmotionLens - Review Analyzer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 500px;
+            text-align: center; /* Центрирование текста внутри контейнера */
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        textarea {
+            width: 90%; /* Уменьшаем ширину для адаптивности */
+            height: 100px;
+            margin: 10px auto; /* Центрируем с отступами */
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            resize: vertical;
+            display: block; /* Гарантируем блочное поведение */
+        }
+        input[type="file"] {
+            margin: 10px auto; /* Центрируем поле файла */
+            display: block; /* Гарантируем блочное поведение */
+            width: 90%; /* Адаптивная ширина */
+            text-align: center;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            display: none;
+            text-align: left; /* Выравнивание текста результатов */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>EmotionLens</h1>
+        <textarea id="reviewInput" placeholder="Enter your review here or upload a .txt file..."></textarea>
+        <input type="file" id="fileInput" accept=".txt">
+        <button onclick="analyzeReview()">Analyze</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function analyzeReview() {
+            const reviewInput = document.getElementById('reviewInput').value;
+            const fileInput = document.getElementById('fileInput');
+            let reviewText = reviewInput;
+
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const text = await file.text();
+                reviewText = text.trim();
+                document.getElementById('reviewInput').value = reviewText;
+            }
+
+            if (!reviewText) {
+                alert('Please enter a review or upload a .txt file!');
+                return;
+            }
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<p>Analyzing...</p>';
+
+            try {
+                const response = await fetch('http://localhost:8000/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        review: reviewText,
+                        language: 'en'
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP error! status: ${response.status}, details: ${errorText}`);
+                }
+                const data = await response.json();
+                console.log('API Response:', data);
+
+                let emotionScoresHtml = 'N/A';
+                if (data.emotion_scores && Array.isArray(data.emotion_scores)) {
+                    emotionScoresHtml = data.emotion_scores.map(score => {
+                        const [key, value] = Object.entries(score)[0];
+                        return `${key}: ${value.toFixed(4)}`;
+                    }).join(', ');
+                }
+
+                let visualizationHtml = '';
+                if (data.visualization) {
+                    visualizationHtml = `<img src="${data.visualization}" alt="Emotion Pie Chart" style="max-width: 100%; margin-top: 10px;">`;
+                }
+
+                resultDiv.innerHTML = `
+                    <p><strong>Emotion:</strong> ${data.emotion || 'N/A'}</p>
+                    <p><strong>Sentiment:</strong> ${data.sentiment || 'N/A'}</p>
+                    <p><strong>Confidence:</strong> ${data.confidence?.toFixed(4) || 'N/A'}</p>
+                    <p><strong>Sarcasm:</strong> ${data.sarcasm !== undefined ? data.sarcasm : 'N/A'}</p>
+                    <p><strong>Emotion Scores:</strong> ${emotionScoresHtml}</p>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<p>Error: ${error.message}</p>`;
+                console.error('Fetch error:', error);
+            }
+        }
+    </script>
+</body>
+</html>
